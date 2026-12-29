@@ -132,12 +132,12 @@
     buildFence() {
       const t = 10;
       const segs = [
-        { x: BEACH_RECT.left, y: 0, w: BEACH_RECT.width + t, h: t },
-        { x: BEACH_RECT.left, y: WORLD_H - t, w: BEACH_RECT.width + t, h: t },
-        { x: ROAD_RECT.left, y: 0, w: t, h: BARRIER_RECT.y },
-        { x: ROAD_RECT.left, y: BARRIER_RECT.y + BARRIER_RECT.h, w: t, h: WORLD_H - (BARRIER_RECT.y + BARRIER_RECT.h) },
-        { x: VIP_RECT.x + VIP_RECT.w - t, y: 0, w: t, h: VIP_RECT.h },
-      ];
+  { x: BEACH_RECT.x, y: 0, w: BEACH_RECT.w + t, h: t },
+  { x: BEACH_RECT.x, y: WORLD_H - t, w: BEACH_RECT.w + t, h: t },
+  { x: ROAD_RECT.x, y: 0, w: t, h: BARRIER_RECT.y },
+  { x: ROAD_RECT.x, y: BARRIER_RECT.y + BARRIER_RECT.h, w: t, h: WORLD_H - (BARRIER_RECT.y + BARRIER_RECT.h) },
+  { x: VIP_RECT.x + VIP_RECT.w - t, y: 0, w: t, h: VIP_RECT.h },
+];
       if (this.vipUnlocked) {
         segs.push({ x: 0, y: VIP_RECT.h - t, w: VIP_RECT.w / 2 - 28, h: t });
         segs.push({ x: VIP_RECT.w / 2 + 28, y: VIP_RECT.h - t, w: VIP_RECT.w / 2 - 18, h: t });
