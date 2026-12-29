@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>«Побег к морю» — Telegram Web App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #12151c;
+      color: #f0f2f6;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #stage-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      min-height: 0;
+    }
+    canvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      aspect-ratio: 1280 / 760;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      background: #e8ce94;
+      touch-action: none;
+    }
+    #controls {
+      width: 100%;
+      max-width: 1280px;
+      padding: 6px 10px 10px;
+      background: #161920;
+      border-top: 1px solid #282e3b;
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    #dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(3, 38px);
+      gap: 4px;
+      justify-content: center;
+    }
+    .btn {
+      background: #232836;
+      color: #f0f2f6;
+      border: 1px solid #3a4256;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn:active, .btn.active { background: #ffc436; color: #15171c; }
+    .btn.ok { border-color: #48d282; }
+    .btn.warn { border-color: #ffc436; }
+    #actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    #actions .btn {
+      padding: 8px 10px;
+      font-size: 12px;
+      flex: 1 1 92px;
+    }
+    @media (min-width: 900px) {
+      #controls { grid-template-columns: 170px 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="game" width="1280" height="760"></canvas>
+  </div>
+  <div id="controls">
+    <div id="dpad">
+      <div></div>
+      <button class="btn" data-dir="up">▲</button>
+      <div></div>
+      <button class="btn" data-dir="left">◀</button>
+      <button class="btn" data-act="dead">X</button>
+      <button class="btn" data-dir="right">▶</button>
+      <div></div>
+      <button class="btn" data-dir="down">▼</button>
+      <div></div>
+    </div>
+    <div id="actions">
+      <button class="btn ok" data-act="t1">[1] Стелс</button>
+      <button class="btn ok" data-act="t2">[2] Рывок</button>
+      <button class="btn ok" data-act="t3">[3] Хак</button>
+      <button class="btn" data-act="q">[Q] Алко</button>
+      <button class="btn" data-act="p">[P] Пропуск</button>
+      <button class="btn warn" data-act="t">[T] Пороги</button>
+      <button class="btn warn" data-act="f">[F] Бардачок</button>
+      <button class="btn warn" data-act="g">[G] Угнать</button>
+      <button class="btn" data-act="shop">[B] Магазин</button>
+    </div>
+  </div>
+  <script src="./game.js"></script>
+</body>
+</html>
