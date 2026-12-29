@@ -132,12 +132,12 @@
     buildFence() {
       const t = 10;
       const segs = [
-  { x: BEACH_RECT.x, y: 0, w: BEACH_RECT.w + t, h: t },
-  { x: BEACH_RECT.x, y: WORLD_H - t, w: BEACH_RECT.w + t, h: t },
-  { x: ROAD_RECT.x, y: 0, w: t, h: BARRIER_RECT.y },
-  { x: ROAD_RECT.x, y: BARRIER_RECT.y + BARRIER_RECT.h, w: t, h: WORLD_H - (BARRIER_RECT.y + BARRIER_RECT.h) },
-  { x: VIP_RECT.x + VIP_RECT.w - t, y: 0, w: t, h: VIP_RECT.h },
-];
+        { x: BEACH_RECT.x, y: 0, w: BEACH_RECT.w + t, h: t },
+        { x: BEACH_RECT.x, y: WORLD_H - t, w: BEACH_RECT.w + t, h: t },
+        { x: ROAD_RECT.x, y: 0, w: t, h: BARRIER_RECT.y },
+        { x: ROAD_RECT.x, y: BARRIER_RECT.y + BARRIER_RECT.h, w: t, h: WORLD_H - (BARRIER_RECT.y + BARRIER_RECT.h) },
+        { x: VIP_RECT.x + VIP_RECT.w - t, y: 0, w: t, h: VIP_RECT.h },
+      ];
       if (this.vipUnlocked) {
         segs.push({ x: 0, y: VIP_RECT.h - t, w: VIP_RECT.w / 2 - 28, h: t });
         segs.push({ x: VIP_RECT.w / 2 + 28, y: VIP_RECT.h - t, w: VIP_RECT.w / 2 - 18, h: t });
@@ -582,10 +582,23 @@
         for (const r of l.algae) this.drawSprite("algae", r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, "#2da55f");
       } else if (this.state === "victory" || this.state === "gameover") {
         ctx.fillStyle = "#12141a"; ctx.fillRect(240, 160, 800, 320);
+        ctx.strokeStyle = this.state === "victory" ? "#48d282" : "#eb4848";
+        ctx.lineWidth = 2; ctx.strokeRect(240, 160, 800, 320);
         ctx.fillStyle = this.state === "victory" ? "#48d282" : "#eb4848";
         ctx.font = "bold 38px Arial"; ctx.fillText(this.state === "victory" ? "ПОБЕДА!" : "ПОРАЖЕНИЕ", 276, 215);
         ctx.fillStyle = "#f0f2f6"; ctx.font = "bold 20px Arial"; ctx.fillText(this.message, 276, 275);
-        ctx.fillStyle = "#ffc436"; ctx.fillText("[R] Новый сезон (если угнал E39 — Эстет вернётся на E34!) | [Enter] Рестарт", 276, 355);
+
+        // Кнопка [R] — Новый сезон
+        ctx.fillStyle = "#232836"; ctx.fillRect(276, 340, 350, 56);
+        ctx.strokeStyle = "#ffc436"; ctx.lineWidth = 2; ctx.strokeRect(276, 340, 350, 56);
+        ctx.fillStyle = "#ffc436"; ctx.font = "bold 20px Arial";
+        ctx.fillText("[R] Новый сезон", 294, 375);
+
+        // Кнопка [Enter] — Рестарт с нуля
+        ctx.fillStyle = "#232836"; ctx.fillRect(654, 340, 350, 56);
+        ctx.strokeStyle = "#48d282"; ctx.lineWidth = 2; ctx.strokeRect(654, 340, 350, 56);
+        ctx.fillStyle = "#48d282"; ctx.font = "bold 20px Arial";
+        ctx.fillText("[Enter] Рестарт с нуля", 672, 375);
       }
     }
   };
@@ -614,6 +627,12 @@
           game.buyItem(map[i][0], map[i][1]);
           break;
         }
+      }
+    } else if (game.state === "victory" || game.state === "gameover") {
+      if (pt.x >= 276 && pt.x <= 626 && pt.y >= 340 && pt.y <= 396) {
+        triggerAction("season");
+      } else if (pt.x >= 654 && pt.x <= 1004 && pt.y >= 340 && pt.y <= 396) {
+        triggerAction("restart");
       }
     }
   });
