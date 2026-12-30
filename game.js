@@ -5,9 +5,7 @@
     tg.expand();
   }
 
-  const WIDTH = 1280, HEIGHT = 760;
   const WORLD_W = 1280, WORLD_H = 620;
-  const HUD_Y = WORLD_H, HUD_H = HEIGHT - WORLD_H;
 
   const SEA_RECT = { x: 0, y: 0, w: 220, h: WORLD_H };
   const VIP_RECT = { x: 0, y: 0, w: 220, h: 125 };
@@ -50,8 +48,47 @@
     sprites[name] = img;
   }
 
+  const stageWrap = document.getElementById("stage-wrap");
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
+  const endBar = document.getElementById("end-bar");
+
+  const hudEls = {
+    hp: document.getElementById("hud-hp"),
+    stam: document.getElementById("hud-stam"),
+    money: document.getElementById("hud-money"),
+    score: document.getElementById("hud-score"),
+    beach: document.getElementById("hud-beach"),
+    sills: document.getElementById("hud-sills"),
+    inv: document.getElementById("hud-inv"),
+    msg: document.getElementById("hud-msg"),
+  };
+
+  let viewW = 600, viewH = 800, dpr = 1;
+  let camera = { x: 1140, y: 310, scale: 1, offsetX: 0, offsetY: 0 };
+
+  function syncViewportHeight() {
+    const h = (tg && tg.viewportStableHeight) ? tg.viewportStableHeight : window.innerHeight;
+    document.documentElement.style.setProperty("--tg-viewport-stable-height", `${h}px`);
+  }
+  function resizeCanvas() {
+    syncViewportHeight();
+    const rect = stageWrap.getBoundingClientRect();
+    viewW = Math.max(160, Math.floor(rect.width));
+    viewH = Math.max(140, Math.floor(rect.height));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resizeCanvas);
+  if (tg && tg.onEvent) {
+    tg.onEvent("viewportChanged", resizeCanvas);
+  }
+  if (window.ResizeObserver) {
+    new ResizeObserver(resizeCanvas).observe(stageWrap);
+  }
+  resizeCanvas();
 
   const keys = Object.create(null);
   const touchDir = { up: false, down: false, left: false, right: false };
@@ -124,6 +161,12 @@
         this.boss.quote = "Я вернулся на реставрированном E34 с бронепорогами!";
         this.boss.quoteTimer = 5;
       }
+      const fitScale = Math.min(viewW / WORLD_W, viewH / WORLD_H);
+      camera.scale = fitScale;
+      camera.x = WORLD_W * 0.5;
+      camera.y = WORLD_H * 0.5;
+      camera.offsetX = (viewW - WORLD_W * fitScale) * 0.5;
+      camera.offsetY = (viewH - WORLD_H * fitScale) * 0.5;
     },
     setMsg(text, duration = 3.2) {
       this.message = text;
@@ -132,10 +175,10 @@
     buildFence() {
       const t = 10;
       const segs = [
-        { x: BEACH_RECT.left, y: 0, w: BEACH_RECT.width + t, h: t },
-        { x: BEACH_RECT.left, y: WORLD_H - t, w: BEACH_RECT.width + t, h: t },
-        { x: ROAD_RECT.left, y: 0, w: t, h: BARRIER_RECT.y },
-        { x: ROAD_RECT.left, y: BARRIER_RECT.y + BARRIER_RECT.h, w: t, h: WORLD_H - (BARRIER_RECT.y + BARRIER_RECT.h) },
+        { x: BEACH_RECT.x, y: 0, w: BEACH_RECT.w + t, h: t },
+        { x: BEACH_RECT.x, y: WORLD_H - t, w: BEACH_RECT.w + t, h: t },
+        { x: ROAD_RECT.x, y: 0, w: t, h: BARRIER_RECT.y },
+        { x: ROAD_RECT.x, y: BARRIER_RECT.y + BARRIER_RECT.h, w: t, h: WORLD_H - (BARRIER_RECT.y + BARRIER_RECT.h) },
         { x: VIP_RECT.x + VIP_RECT.w - t, y: 0, w: t, h: VIP_RECT.h },
       ];
       if (this.vipUnlocked) {
@@ -432,8 +475,8 @@
       this.bossPauseActive = nearBoss && this.boss.sillHp > 0 && this.boss.mode !== "panicked";
       const pauseEnemies = this.barrierPauseActive || this.bossPauseActive;
       this.pauseReason = this.barrierPauseActive
-        ? "ПАУЗА: шлагбаум (1/2/3 — открыть, отойти — отмена)"
-        : (this.bossPauseActive ? "ПАУЗА: пороги E39 (T — проткнуть, отойти — отмена)" : null);
+        ? "ПАУЗА: шлагбаум (1/2/3 — открыть)"
+        : (this.bossPauseActive ? "ПАУЗА: пороги E39 (T — проткнуть)" : null);
 
       for (const g of this.guards) {
         if (g.state === "distracted") { g.timer -= dt; if (g.timer <= 0) g.state = "patrol"; continue; }
@@ -481,6 +524,26 @@
           b.cooldown = Math.max(0, b.cooldown - dt);
         }
       }
+
+      // Полное вписывание игрового мира (1280x620) в экран без выхода за границы
+      const fitScale = Math.min(viewW / WORLD_W, viewH / WORLD_H);
+      camera.scale = fitScale;
+      camera.x = WORLD_W * 0.5;
+      camera.y = WORLD_H * 0.5;
+      camera.offsetX = (viewW - WORLD_W * fitScale) * 0.5;
+      camera.offsetY = (viewH - WORLD_H * fitScale) * 0.5;
+    },
+    syncHud() {
+      const b = this.boss;
+      hudEls.hp.textContent = `HP: ${this.playerHp}`;
+      hudEls.stam.textContent = `Стам: ${Math.floor(this.playerStamina)}`;
+      hudEls.money.textContent = `₽: ${this.money}`;
+      hudEls.score.textContent = `Очки: ${this.score}`;
+      hudEls.beach.textContent = `Пляж: ${this.beachSurvival.toFixed(1)}/${this.beachGoal.toFixed(0)}с`;
+      hudEls.sills.textContent = `E39: ${b.sillHp}%`;
+      hudEls.inv.textContent = `Фальш:${this.inventory.fake_bill} Отв:${this.inventory.screwdriver} Проп:${this.inventory.fake_pass} Алко:${this.inventory.alcohol}`;
+      hudEls.msg.textContent = this.pauseReason || (this.msgTimer > 0 ? this.message : `Сезон ${this.season} Ур.${this.level} • Скрытие: ${this.hidingMode || "нет"}`);
+      endBar.classList.toggle("visible", this.state === "victory" || this.state === "gameover");
     },
     drawSprite(key, cx, cy, w, h, fallbackColor) {
       const img = sprites[key];
@@ -492,7 +555,15 @@
       }
     },
     draw() {
-      ctx.fillStyle = "#e8ce94"; ctx.fillRect(0, 0, WIDTH, WORLD_H);
+      this.syncHud();
+      ctx.fillStyle = "#161920";
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      ctx.save();
+      ctx.translate(camera.offsetX, camera.offsetY);
+      ctx.scale(camera.scale, camera.scale);
+
+      ctx.fillStyle = "#e8ce94"; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
       ctx.fillStyle = "#2276b0"; ctx.fillRect(SEA_RECT.x, SEA_RECT.y, SEA_RECT.w, SEA_RECT.h);
       ctx.fillStyle = "#30a8b9"; ctx.fillRect(VIP_RECT.x, VIP_RECT.y, VIP_RECT.w, VIP_RECT.h);
       ctx.fillStyle = "#484c54"; ctx.fillRect(ROAD_RECT.x, ROAD_RECT.y, ROAD_RECT.w, ROAD_RECT.h);
@@ -539,40 +610,7 @@
 
       this.drawSprite("player", this.playerX, this.playerY, 36, 36, "#46e1af");
 
-      // HUD
-      ctx.fillStyle = "#161920"; ctx.fillRect(0, HUD_Y, WIDTH, HUD_H);
-      ctx.font = "18px Arial"; ctx.fillStyle = "#f0f2f6";
-      ctx.fillText(`HP: ${this.playerHp} | Стамина: ${Math.floor(this.playerStamina)} | Деньги: ${this.money}₽ | Очки: ${this.score} | Сезон ${this.season} Ур.${this.level}`, 18, HUD_Y + 28);
-      ctx.fillText(`Пляж: ${this.beachSurvival.toFixed(1)}/${this.beachGoal.toFixed(0)}с | Пороги E39: ${b.sillHp}% | Маскировка: ${Math.floor(this.disguiseTimer)}с | Скрытие: ${this.hidingMode || "нет"}`, 18, HUD_Y + 60);
-      ctx.fillText(`Инвентарь: фальшивок=${this.inventory.fake_bill}, отвёрток=${this.inventory.screwdriver}, пропусков=${this.inventory.fake_pass}, алко=${this.inventory.alcohol}, дельфин=${this.inventory.dolphin_suit}`, 18, HUD_Y + 92);
-      ctx.fillStyle = "#9ba3b0";
-      ctx.fillText("Упр: WASD/Стрелки или кнопки | [1-3] Шлагбаум | [Q] Алко | [P] Пропуск | [X] Притвориться | [T] Пороги | [F] Бардачок | [G] Угнать | [B] Магазин", 18, HUD_Y + 124);
-
-      if (this.pauseReason) {
-        ctx.fillStyle = "#0f2622"; ctx.fillRect(18, 52, ctx.measureText(this.pauseReason).width + 24, 34);
-        ctx.fillStyle = "#48d282"; ctx.font = "bold 20px Arial"; ctx.fillText(this.pauseReason, 30, 76);
-      }
-      if (this.msgTimer > 0) {
-        ctx.font = "bold 20px Arial";
-        ctx.fillStyle = "#0f1116"; ctx.fillRect(18, 12, ctx.measureText(this.message).width + 24, 34);
-        ctx.fillStyle = "#ffc436"; ctx.fillText(this.message, 30, 36);
-      }
-
-      if (this.state === "shop") {
-        ctx.fillStyle = "#191d26"; ctx.fillRect(260, 110, 760, 420);
-        ctx.strokeStyle = "#ffc436"; ctx.lineWidth = 2; ctx.strokeRect(260, 110, 760, 420);
-        ctx.fillStyle = "#ffc436"; ctx.font = "bold 32px Arial"; ctx.fillText("МАГАЗИН КУРОРТА [B — закрыть]", 288, 155);
-        const rows = [
-          "[Z] Фальшивая купюра — 90₽",
-          "[C] Костюм дельфина — 180₽",
-          "[V] Ветка пальмы — 70₽",
-          "[N] Алкоголь — 80₽",
-          "[M] Отвёртка — 110₽",
-          "[H] Чебурек (+45 HP) — 60₽",
-        ];
-        ctx.fillStyle = "#f0f2f6"; ctx.font = "bold 22px Arial";
-        rows.forEach((r, i) => ctx.fillText(r, 300, 215 + i * 48));
-      } else if (this.state === "labor" && this.labor) {
+      if (this.state === "labor" && this.labor) {
         const l = this.labor;
         ctx.fillStyle = "#e8ce94"; ctx.fillRect(l.bounds.x, l.bounds.y, l.bounds.w, l.bounds.h);
         ctx.strokeStyle = "#48d282"; ctx.lineWidth = 3; ctx.strokeRect(l.bounds.x, l.bounds.y, l.bounds.w, l.bounds.h);
@@ -580,37 +618,76 @@
         ctx.fillStyle = "#48d282"; ctx.font = "bold 20px Arial"; ctx.fillText("ПРИНУДИТЕЛЬНЫЕ РАБОТЫ: ВОДОРОСЛИ НА ПЛЯЖЕ", 258, 42);
         ctx.fillStyle = "#f0f2f6"; ctx.font = "18px Arial"; ctx.fillText(`Кликай по водорослям: ${l.cleared}/${l.target} | Время: ${l.timeLeft.toFixed(1)}с`, 258, 72);
         for (const r of l.algae) this.drawSprite("algae", r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, "#2da55f");
+      }
+
+      ctx.restore();
+
+      // Адаптивные оверлеи магазина и финала по центру экрана
+      if (this.state === "shop") {
+        const pw = Math.min(viewW - 24, 620);
+        const ph = Math.min(viewH - 24, 410);
+        const px = (viewW - pw) * 0.5;
+        const py = (viewH - ph) * 0.5;
+        ctx.fillStyle = "#191d26"; ctx.fillRect(px, py, pw, ph);
+        ctx.strokeStyle = "#ffc436"; ctx.lineWidth = 2; ctx.strokeRect(px, py, pw, ph);
+        ctx.fillStyle = "#ffc436"; ctx.font = "bold 22px Arial"; ctx.fillText("МАГАЗИН [B — закрыть]", px + 18, py + 36);
+        const rows = [
+          "[Z] Фальшивка — 90₽",
+          "[C] Дельфин — 180₽",
+          "[V] Пальма — 70₽",
+          "[N] Алко — 80₽",
+          "[M] Отвёртка — 110₽",
+          "[H] Чебурек (+45 HP) — 60₽",
+        ];
+        ctx.fillStyle = "#f0f2f6"; ctx.font = "bold 18px Arial";
+        rows.forEach((r, i) => ctx.fillText(r, px + 22, py + 82 + i * 48));
       } else if (this.state === "victory" || this.state === "gameover") {
-        ctx.fillStyle = "#12141a"; ctx.fillRect(240, 160, 800, 320);
+        const pw = Math.min(viewW - 24, 620);
+        const ph = Math.min(viewH - 24, 270);
+        const px = (viewW - pw) * 0.5;
+        const py = (viewH - ph) * 0.5;
+        ctx.fillStyle = "#12141a"; ctx.fillRect(px, py, pw, ph);
+        ctx.strokeStyle = this.state === "victory" ? "#48d282" : "#eb4848";
+        ctx.lineWidth = 2; ctx.strokeRect(px, py, pw, ph);
         ctx.fillStyle = this.state === "victory" ? "#48d282" : "#eb4848";
-        ctx.font = "bold 38px Arial"; ctx.fillText(this.state === "victory" ? "ПОБЕДА!" : "ПОРАЖЕНИЕ", 276, 215);
-        ctx.fillStyle = "#f0f2f6"; ctx.font = "bold 20px Arial"; ctx.fillText(this.message, 276, 275);
-        ctx.fillStyle = "#ffc436"; ctx.fillText("[R] Новый сезон (если угнал E39 — Эстет вернётся на E34!) | [Enter] Рестарт", 276, 355);
+        ctx.font = "bold 30px Arial"; ctx.fillText(this.state === "victory" ? "ПОБЕДА!" : "ПОРАЖЕНИЕ", px + 20, py + 48);
+        ctx.fillStyle = "#f0f2f6"; ctx.font = "16px Arial";
+        ctx.fillText(this.message.slice(0, 56), px + 20, py + 95);
+        ctx.fillStyle = "#ffc436"; ctx.font = "bold 15px Arial";
+        ctx.fillText("Используйте кнопки [R] / [Enter] внизу или клавиши", px + 20, py + 150);
       }
     }
   };
 
-  function canvasCoords(clientX, clientY) {
+  function screenToWorld(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
+    const sx = clientX - rect.left;
+    const sy = clientY - rect.top;
     return {
-      x: ((clientX - rect.left) / rect.width) * WIDTH,
-      y: ((clientY - rect.top) / rect.height) * HEIGHT,
+      sx,
+      sy,
+      wx: (sx - camera.offsetX) / camera.scale,
+      wy: (sy - camera.offsetY) / camera.scale,
     };
   }
 
   canvas.addEventListener("pointerdown", (e) => {
-    const pt = canvasCoords(e.clientX, e.clientY);
+    const pt = screenToWorld(e.clientX, e.clientY);
     if (game.state === "labor" && game.labor) {
-      const idx = game.labor.algae.findIndex(r => rectContains(r, pt.x, pt.y));
+      const idx = game.labor.algae.findIndex(r => rectContains(r, pt.wx, pt.wy));
       if (idx !== -1) { game.labor.algae.splice(idx, 1); game.labor.cleared += 1; }
     } else if (game.state === "shop") {
+      const pw = Math.min(viewW - 24, 620);
+      const ph = Math.min(viewH - 24, 410);
+      const px = (viewW - pw) * 0.5;
+      const py = (viewH - ph) * 0.5;
       const map = [
         ["fake_bill", 90], ["dolphin_suit", 180], ["palm_branch", 70],
         ["alcohol", 80], ["screwdriver", 110], ["heal", 60],
       ];
       for (let i = 0; i < map.length; i++) {
-        const y = 215 + i * 48;
-        if (pt.x >= 290 && pt.x <= 780 && pt.y >= y - 28 && pt.y <= y + 14) {
+        const y = py + 82 + i * 48;
+        if (pt.sx >= px + 14 && pt.sx <= px + pw - 14 && pt.sy >= y - 24 && pt.sy <= y + 14) {
           game.buyItem(map[i][0], map[i][1]);
           break;
         }
@@ -619,6 +696,10 @@
   });
 
   function triggerAction(act) {
+    if (act === "dead") {
+      game.hidingMode = game.hidingMode === "dead" ? null : "dead";
+      return;
+    }
     if (act === "shop" && (game.state === "playing" || game.state === "shop")) {
       game.state = game.state === "playing" ? "shop" : "playing";
       return;

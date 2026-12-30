@@ -2,62 +2,96 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>«Побег к морю» — Telegram Web App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
+      position: fixed;
+      inset: 0;
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      max-width: 100vw;
+      height: var(--tg-viewport-stable-height, 100vh);
+      max-height: var(--tg-viewport-stable-height, 100vh);
       background: #12151c;
       color: #f0f2f6;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
       overflow: hidden;
       display: flex;
       flex-direction: column;
+    }
+    #hud-top {
+      flex: 0 0 auto;
+      width: 100%;
+      max-width: 100%;
+      background: #161920;
+      border-bottom: 1px solid #282e3b;
+      padding: 4px 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 6px;
+      font-size: 11px;
+      line-height: 1.2;
       align-items: center;
-      justify-content: space-between;
+    }
+    #hud-top .pill {
+      background: #202532;
+      border: 1px solid #303749;
+      border-radius: 5px;
+      padding: 2px 5px;
+      white-space: nowrap;
+    }
+    #hud-top .msg {
+      width: 100%;
+      color: #ffc436;
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     #stage-wrap {
       position: relative;
       flex: 1 1 auto;
       width: 100%;
+      min-height: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 6px;
-      min-height: 0;
+      padding: 4px;
     }
-    canvas {
+    canvas#game {
+      width: 100%;
+      height: 100%;
       max-width: 100%;
       max-height: 100%;
-      width: auto;
-      height: auto;
-      aspect-ratio: 1280 / 760;
-      border-radius: 10px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-      background: #e8ce94;
+      min-width: 0;
+      min-height: 0;
+      display: block;
+      border-radius: 8px;
+      background: #161920;
       touch-action: none;
     }
     #controls {
+      flex: 0 0 auto;
       width: 100%;
-      max-width: 1280px;
-      padding: 6px 10px 10px;
+      max-width: 100%;
+      padding: 5px 6px calc(6px + env(safe-area-inset-bottom));
       background: #161920;
       border-top: 1px solid #282e3b;
       display: grid;
-      grid-template-columns: 150px 1fr;
-      gap: 10px;
+      grid-template-columns: 118px minmax(0, 1fr);
+      gap: 6px;
       align-items: center;
     }
     #dpad {
       display: grid;
-      grid-template-columns: repeat(3, 46px);
-      grid-template-rows: repeat(3, 38px);
-      gap: 4px;
+      grid-template-columns: repeat(3, 36px);
+      grid-template-rows: repeat(3, 32px);
+      gap: 3px;
       justify-content: center;
     }
     .btn {
@@ -66,34 +100,54 @@
       border: 1px solid #3a4256;
       border-radius: 8px;
       font-weight: 600;
-      font-size: 13px;
+      font-size: 12px;
       cursor: pointer;
       user-select: none;
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 0;
     }
     .btn:active, .btn.active { background: #ffc436; color: #15171c; }
     .btn.ok { border-color: #48d282; }
     .btn.warn { border-color: #ffc436; }
     #actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
     }
     #actions .btn {
-      padding: 8px 10px;
-      font-size: 12px;
-      flex: 1 1 92px;
+      padding: 7px 4px;
+      font-size: 11px;
     }
-    @media (min-width: 900px) {
-      #controls { grid-template-columns: 170px 1fr; }
+    #end-bar {
+      display: none;
+      grid-column: 1 / -1;
+      gap: 8px;
+      grid-template-columns: 1fr 1fr;
+    }
+    #end-bar.visible { display: grid; }
+    #end-bar .btn { padding: 10px 8px; font-size: 13px; }
+    @media (min-width: 820px) {
+      #controls { grid-template-columns: 170px 1fr; padding: 8px 14px; }
+      #actions { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      #hud-top { font-size: 13px; }
     }
   </style>
 </head>
 <body>
+  <div id="hud-top">
+    <span class="pill" id="hud-hp">HP: 100</span>
+    <span class="pill" id="hud-stam">Стам: 100</span>
+    <span class="pill" id="hud-money">₽: 120</span>
+    <span class="pill" id="hud-score">Очки: 0</span>
+    <span class="pill" id="hud-beach">Пляж: 0.0/35с</span>
+    <span class="pill" id="hud-sills">E39: 100%</span>
+    <span class="pill" id="hud-inv">Фальш:1 Отв:0 Проп:0 Алко:1</span>
+    <div class="msg" id="hud-msg">Загрузка...</div>
+  </div>
   <div id="stage-wrap">
-    <canvas id="game" width="1280" height="760"></canvas>
+    <canvas id="game"></canvas>
   </div>
   <div id="controls">
     <div id="dpad">
@@ -117,6 +171,10 @@
       <button class="btn warn" data-act="f">[F] Бардачок</button>
       <button class="btn warn" data-act="g">[G] Угнать</button>
       <button class="btn" data-act="shop">[B] Магазин</button>
+    </div>
+    <div id="end-bar">
+      <button class="btn warn" data-act="season">[R] Новый сезон</button>
+      <button class="btn ok" data-act="restart">[Enter] Рестарт с нуля</button>
     </div>
   </div>
   <script src="./game.js"></script>
